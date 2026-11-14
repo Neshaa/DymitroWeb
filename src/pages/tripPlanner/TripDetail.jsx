@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react'
 import {
   Map as MapIcon, CalendarDays, List, PlusCircle, X, Pencil, Trash2,
-  MapPin, Flag, Mountain, Milestone, AlertCircle, ArrowLeft,
+  MapPin, Flag, Mountain, Milestone, AlertCircle, ArrowLeft, BedDouble,
 } from 'lucide-react'
 import TripMap from './TripMap'
 import styles from './TripDetail.module.css'
@@ -21,6 +21,7 @@ const emptyForm = {
   elevationGain: '',
   colorStart: '#2563eb',
   colorEnd: '#60a5fa',
+  isRest: false,
 }
 
 function pad2(n) { return String(n).padStart(2, '0') }
@@ -150,12 +151,13 @@ export default function TripDetail({ trip, onBack, onUpdateTrip }) {
     setForm({
       dayNumber: String(stage.dayNumber),
       startPoint: stage.startPoint || '',
-      endPoint: stage.endPoint || '',
+      endPoint: stage.isRest ? '' : (stage.endPoint || ''),
       country: stage.country || '',
       distance: stage.distance ?? '',
       elevationGain: stage.elevationGain ?? '',
       colorStart: stage.colorStart || emptyForm.colorStart,
       colorEnd: stage.colorEnd || emptyForm.colorEnd,
+      isRest: !!stage.isRest,
     })
     setEditingId(stage.id)
     setFormError(null)
@@ -177,20 +179,33 @@ export default function TripDetail({ trip, onBack, onUpdateTrip }) {
     e.preventDefault()
     const dayNumber = Number(form.dayNumber)
     if (!dayNumber || dayNumber < 1) { setFormError('Unesite validan broj dana.'); return }
-    if (!form.endPoint.trim()) { setFormError('Krajnja tačka je obavezna.'); return }
+    if (!form.isRest && !form.endPoint.trim()) { setFormError('Krajnja tačka je obavezna.'); return }
     const duplicate = stages.some(s => s.dayNumber === dayNumber && s.id !== editingId)
     if (duplicate) { setFormError(`Dan ${dayNumber} je već zauzet.`); return }
 
-    const payload = {
-      dayNumber,
-      startPoint: form.startPoint.trim(),
-      endPoint: form.endPoint.trim(),
-      country: form.country.trim(),
-      distance: Number(form.distance) || 0,
-      elevationGain: Number(form.elevationGain) || 0,
-      colorStart: form.colorStart,
-      colorEnd: form.colorEnd,
-    }
+    const payload = form.isRest
+      ? {
+        dayNumber,
+        startPoint: '',
+        endPoint: 'Odmor',
+        country: form.country.trim(),
+        distance: 0,
+        elevationGain: 0,
+        colorStart: form.colorStart,
+        colorEnd: form.colorEnd,
+        isRest: true,
+      }
+      : {
+        dayNumber,
+        startPoint: form.startPoint.trim(),
+        endPoint: form.endPoint.trim(),
+        country: form.country.trim(),
+        distance: Number(form.distance) || 0,
+        elevationGain: Number(form.elevationGain) || 0,
+        colorStart: form.colorStart,
+        colorEnd: form.colorEnd,
+        isRest: false,
+      }
 
     if (editingId) {
       setStages(prev => prev.map(s => s.id === editingId ? { ...s, ...payload } : s))
@@ -306,8 +321,8 @@ export default function TripDetail({ trip, onBack, onUpdateTrip }) {
                       <span className={styles.dayNumber}>{date.getDate()}</span>
                       {stage && (
                         <div className={styles.dayStageInfo}>
-                          <span className={styles.dayCity}>{stage.endPoint}</span>
-                          <span className={styles.dayDistance}>{stage.distance} km</span>
+                          <span className={styles.dayCity}>{stage.isRest ? 'Odmor' : stage.endPoint}</span>
+                          {!stage.isRest && <span className={styles.dayDistance}>{stage.distance} km</span>}
                         </div>
                       )}
                     </div>
@@ -345,29 +360,35 @@ export default function TripDetail({ trip, onBack, onUpdateTrip }) {
                       <td>
                         <div className={styles.routeCell}>
                           <span className={styles.routeEnd}>
-                            <MapPin size={13} style={{ color: s.colorStart }} /> {s.endPoint}
+                            {s.isRest
+                              ? <><BedDouble size={13} style={{ color: s.colorStart }} /> Odmor</>
+                              : <><MapPin size={13} style={{ color: s.colorStart }} /> {s.endPoint}</>}
                           </span>
-                          {s.startPoint && <span className={styles.routeStart}>iz: {s.startPoint}</span>}
+                          {!s.isRest && s.startPoint && <span className={styles.routeStart}>iz: {s.startPoint}</span>}
                         </div>
                       </td>
                       <td>
                         <span className={styles.countryBadge} style={{ background: gradient }}>{s.country || '—'}</span>
                       </td>
                       <td>
-                        <div className={styles.barRow}>
-                          <div className={styles.barTrack}>
-                            <div className={styles.barFillDistance} style={{ width: `${distPct}%` }} />
+                        {s.isRest ? <span className={styles.barValue}>—</span> : (
+                          <div className={styles.barRow}>
+                            <div className={styles.barTrack}>
+                              <div className={styles.barFillDistance} style={{ width: `${distPct}%` }} />
+                            </div>
+                            <span className={styles.barValue}>{s.distance}</span>
                           </div>
-                          <span className={styles.barValue}>{s.distance}</span>
-                        </div>
+                        )}
                       </td>
                       <td>
-                        <div className={styles.barRow}>
-                          <div className={styles.barTrack}>
-                            <div className={styles.barFillElevation} style={{ width: `${elevPct}%` }} />
+                        {s.isRest ? <span className={styles.barValue}>—</span> : (
+                          <div className={styles.barRow}>
+                            <div className={styles.barTrack}>
+                              <div className={styles.barFillElevation} style={{ width: `${elevPct}%` }} />
+                            </div>
+                            <span className={styles.barValue}>{s.elevationGain}</span>
                           </div>
-                          <span className={styles.barValue}>{s.elevationGain}</span>
-                        </div>
+                        )}
                       </td>
                       <td className={styles.totalCell}>{s.total.toLocaleString('en-US')}</td>
                       <td className={styles.rowActions}>
@@ -420,6 +441,19 @@ export default function TripDetail({ trip, onBack, onUpdateTrip }) {
                   </div>
                 </div>
               )}
+              <button
+                type="button"
+                className={styles.restToggle}
+                onClick={() => set('isRest', !form.isRest)}
+                role="switch"
+                aria-checked={form.isRest}
+              >
+                <BedDouble size={15} />
+                <span>Dan odmora (slobodan dan)</span>
+                <span className={`${styles.switchTrack} ${form.isRest ? styles.switchTrackOn : ''}`}>
+                  <span className={styles.switchThumb} />
+                </span>
+              </button>
               <div className={styles.formGrid}>
                 <div className={styles.formGroup}>
                   <label>Dan *</label>
@@ -429,22 +463,26 @@ export default function TripDetail({ trip, onBack, onUpdateTrip }) {
                   <label>Zemlja</label>
                   <input value={form.country} onChange={e => set('country', e.target.value)} placeholder="npr. Hrvatska" />
                 </div>
-                <div className={styles.formGroup}>
-                  <label>Početna tačka</label>
-                  <input value={form.startPoint} onChange={e => set('startPoint', e.target.value)} placeholder="npr. Rijeka" />
-                </div>
-                <div className={styles.formGroup}>
-                  <label>Krajnja tačka *</label>
-                  <input value={form.endPoint} onChange={e => set('endPoint', e.target.value)} placeholder="npr. Trst" />
-                </div>
-                <div className={styles.formGroup}>
-                  <label>Distanca (km)</label>
-                  <input type="number" step="any" value={form.distance} onChange={e => set('distance', e.target.value)} />
-                </div>
-                <div className={styles.formGroup}>
-                  <label>Uspon (m)</label>
-                  <input type="number" step="1" value={form.elevationGain} onChange={e => set('elevationGain', e.target.value)} />
-                </div>
+                {!form.isRest && (
+                  <>
+                    <div className={styles.formGroup}>
+                      <label>Početna tačka</label>
+                      <input value={form.startPoint} onChange={e => set('startPoint', e.target.value)} placeholder="npr. Rijeka" />
+                    </div>
+                    <div className={styles.formGroup}>
+                      <label>Krajnja tačka *</label>
+                      <input value={form.endPoint} onChange={e => set('endPoint', e.target.value)} placeholder="npr. Trst" />
+                    </div>
+                    <div className={styles.formGroup}>
+                      <label>Distanca (km)</label>
+                      <input type="number" step="any" value={form.distance} onChange={e => set('distance', e.target.value)} />
+                    </div>
+                    <div className={styles.formGroup}>
+                      <label>Uspon (m)</label>
+                      <input type="number" step="1" value={form.elevationGain} onChange={e => set('elevationGain', e.target.value)} />
+                    </div>
+                  </>
+                )}
                 <div className={styles.formGroup}>
                   <label>Boja 1 (gradient)</label>
                   <div className={styles.colorRow}>

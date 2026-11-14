@@ -35,7 +35,11 @@ export default function TripMap({ stages }) {
   useEffect(() => {
     let cancelled = false
     const map = mapRef.current
-    if (!map || stages.length === 0) return undefined
+    // Rest days don't move anywhere — leaving them out here means the next
+    // travel stage's leg simply chains from wherever the last travel stage
+    // ended, with no gap.
+    const travelStages = stages.filter(s => !s.isRest)
+    if (!map || travelStages.length === 0) return undefined
 
     setLoading(true)
     setUnresolved([])
@@ -46,9 +50,9 @@ export default function TripMap({ stages }) {
     // a border-crossing day. So only the end points get geocoded per-stage;
     // a leg's start is simply chained from the previous leg's resolved end,
     // instead of re-geocoding the same place under the wrong country.
-    const endQueries = stages.map(s => s.endPoint ? `${s.endPoint}, ${s.country || ''}`.trim() : null)
-    const firstStartQuery = stages[0]?.startPoint
-      ? `${stages[0].startPoint}, ${stages[0].country || ''}`.trim()
+    const endQueries = travelStages.map(s => s.endPoint ? `${s.endPoint}, ${s.country || ''}`.trim() : null)
+    const firstStartQuery = travelStages[0]?.startPoint
+      ? `${travelStages[0].startPoint}, ${travelStages[0].country || ''}`.trim()
       : null
     const uniqueQueries = [...new Set([firstStartQuery, ...endQueries].filter(Boolean))]
 
@@ -63,11 +67,11 @@ export default function TripMap({ stages }) {
       const bounds = []
       const legs = []
 
-      if (firstStartQuery && !coordsByQuery[firstStartQuery]) missing.push(stages[0].startPoint)
+      if (firstStartQuery && !coordsByQuery[firstStartQuery]) missing.push(travelStages[0].startPoint)
       let prevEndCoords = firstStartQuery ? coordsByQuery[firstStartQuery] : null
       if (prevEndCoords) bounds.push([prevEndCoords.lat, prevEndCoords.lng])
 
-      stages.forEach((s, i) => {
+      travelStages.forEach((s, i) => {
         const endQuery = endQueries[i]
         const endCoords = endQuery ? coordsByQuery[endQuery] : null
         if (endQuery && !endCoords) missing.push(s.endPoint)
