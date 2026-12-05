@@ -28,6 +28,7 @@ const sportNav = [
     icon: Settings2,
     children: [
       { id: 'football-players', label: 'Football Teams' },
+      { id: 'cl-players', label: 'Football Players' },
       { id: 'nba-players', label: 'NBA Players' },
     ],
   },

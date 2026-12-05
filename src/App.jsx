@@ -4,6 +4,7 @@ import Sidebar from './components/Sidebar'
 import Dashboard from './pages/Dashboard'
 import Salary from './pages/Salary'
 import FootballPlayers from './pages/FootballPlayers'
+import FootballPlayersAdmin from './pages/FootballPlayersAdmin'
 import NBAPlayers from './pages/NBAPlayers'
 import Football from './pages/Football'
 import Volleyball from './pages/Volleyball'
@@ -25,6 +26,7 @@ function App() {
     switch (activePage) {
       case 'salary': return <Salary />
       case 'football-players': return <FootballPlayers />
+      case 'cl-players': return <FootballPlayersAdmin />
       case 'nba-players': return <NBAPlayers />
       case 'football': return <Football />
       case 'volleyball': return <Volleyball />

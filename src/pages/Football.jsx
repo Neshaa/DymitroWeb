@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { Loader2, AlertCircle, Trophy, Users, Star, ArrowUp, ArrowDown, PlusCircle, X, CheckCircle } from 'lucide-react'
+import ClScorers from './football/ClScorers'
 import styles from './Football.module.css'
 
 const BASE = 'https://dymitroapi.onrender.com/Football/Football'
@@ -423,7 +424,7 @@ export default function Football() {
       <div className={styles.tabContent}>
         {activeTab === 'worldcups' && <WorldCupsTab />}
         {activeTab === 'players' && <PlaceholderTab label="Players" />}
-        {activeTab === 'cl-scorers' && <PlaceholderTab label="Champions League Scorers" />}
+        {activeTab === 'cl-scorers' && <ClScorers />}
       </div>
     </div>
   )
