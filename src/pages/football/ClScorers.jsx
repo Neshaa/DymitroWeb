@@ -13,7 +13,7 @@ function emptyRow() {
   return { playerQuery: '', playerId: null, country: '', club: '', year: CURRENT_YEAR, goals: '' }
 }
 
-const TOP_FIXED_COUNT = 10
+const TOP_FIXED_COUNT = 13
 
 function ScorerMiniTable({ rows }) {
   if (rows.length === 0) return <div className={styles.columnEmpty}>—</div>
@@ -122,7 +122,7 @@ function ScorersAndClubsPanel({ year }) {
       </div>
 
       <div className={`${styles.col} ${styles.scrollCol}`}>
-        <div className={styles.colLabel}>From 11th</div>
+        <div className={styles.colLabel}>From {TOP_FIXED_COUNT + 1}th</div>
         {!scorersLoading && !scorersError && scorers.length > 0 && (
           <div className={styles.scrollArea}>
             <ScorerMiniTable rows={restScorers} />
