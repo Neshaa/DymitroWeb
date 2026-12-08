@@ -171,6 +171,38 @@
   width: 24px;
 }
 
+.moveCell {
+  width: 34px;
+  padding: 7px 4px !important;
+  text-align: center;
+}
+
+.moveBadgeUp {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 1px 5px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(56, 161, 105, 0.12);
+  color: #38a169;
+  white-space: nowrap;
+}
+
+.moveBadgeDown {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 1px 5px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(229, 62, 62, 0.1);
+  color: #e53e3e;
+  white-space: nowrap;
+}
+
 .flag {
   margin-right: 6px;
   font-size: 14px;

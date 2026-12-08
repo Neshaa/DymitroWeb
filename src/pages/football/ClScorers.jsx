@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { Loader2, AlertCircle, PlusCircle, Trash2, X, CheckCircle, Star } from 'lucide-react'
+import { Loader2, AlertCircle, PlusCircle, Trash2, X, CheckCircle, Star, ArrowUp, ArrowDown } from 'lucide-react'
 import { countryToFlag } from '../../utils/flags'
 import styles from './ClScorers.module.css'
 
@@ -22,6 +22,7 @@ function ScorerMiniTable({ rows }) {
       <thead>
         <tr>
           <th></th>
+          <th></th>
           <th>Player</th>
           <th>Club</th>
           <th>Goals</th>
@@ -31,6 +32,13 @@ function ScorerMiniTable({ rows }) {
         {rows.map(row => (
           <tr key={row.player?.id ?? row.position}>
             <td className={styles.posCell}>{row.position}</td>
+            <td className={styles.moveCell}>
+              {row.positionMove > 0 ? (
+                <span className={styles.moveBadgeUp}><ArrowUp size={10} />{row.positionMove}</span>
+              ) : row.positionMove < 0 ? (
+                <span className={styles.moveBadgeDown}><ArrowDown size={10} />{Math.abs(row.positionMove)}</span>
+              ) : null}
+            </td>
             <td className={styles.playerCell}>
               <span className={styles.flag}>{countryToFlag(row.player?.country)}</span>
               {row.player?.firstName} {row.player?.lastName}
