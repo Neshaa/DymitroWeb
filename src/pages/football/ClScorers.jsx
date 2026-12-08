@@ -94,6 +94,7 @@ function ClubMiniTable({ rows }) {
       <thead>
         <tr>
           <th></th>
+          <th></th>
           <th>Club</th>
           <th>Goals</th>
         </tr>
@@ -102,6 +103,13 @@ function ClubMiniTable({ rows }) {
         {rows.map(row => (
           <tr key={row.club}>
             <td className={styles.posCell}>{row.position}</td>
+            <td className={styles.moveCell}>
+              {row.positionMove > 0 ? (
+                <span className={styles.moveBadgeUp}><ArrowUp size={10} />{row.positionMove}</span>
+              ) : row.positionMove < 0 ? (
+                <span className={styles.moveBadgeDown}><ArrowDown size={10} />{Math.abs(row.positionMove)}</span>
+              ) : null}
+            </td>
             <td className={styles.playerCell}>{row.club}</td>
             <td className={styles.goalsCell}>{row.totalGoals}</td>
           </tr>
