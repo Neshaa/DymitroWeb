@@ -89,18 +89,22 @@
   padding: 14px 18px 18px;
 }
 
-/* Three side-by-side columns: fixed Top 10, scrollable rest, scrollable clubs —
-   since each row holds little content, a single tall table would be mostly
-   empty space, so the ranking is split instead. */
-.threeCol {
+/* Four side-by-side columns: fixed Top N, scrollable rest, scrollable clubs,
+   scrollable nationalities — since each row holds little content, a single
+   tall table would be mostly empty space, so the ranking is split instead. */
+.fourCol {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: 1.6fr 1.6fr 1fr 1fr;
   gap: 16px;
   align-items: start;
 }
 
-@media (max-width: 900px) {
-  .threeCol { grid-template-columns: 1fr; }
+@media (max-width: 1200px) {
+  .fourCol { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 600px) {
+  .fourCol { grid-template-columns: 1fr; }
 }
 
 .col {
@@ -117,7 +121,7 @@
 }
 
 .scrollArea {
-  max-height: 360px;
+  max-height: 702px;
   overflow-y: auto;
 }
 

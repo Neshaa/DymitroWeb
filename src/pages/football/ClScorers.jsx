@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { Loader2, AlertCircle, PlusCircle, Trash2, X, CheckCircle, Star, ArrowUp, ArrowDown } from 'lucide-react'
+import { Loader2, AlertCircle, PlusCircle, Trash2, X, CheckCircle, ArrowUp, ArrowDown } from 'lucide-react'
 import { countryToFlag } from '../../utils/flags'
 import styles from './ClScorers.module.css'
 
@@ -13,7 +13,7 @@ function emptyRow() {
   return { playerQuery: '', playerId: null, country: '', club: '', year: CURRENT_YEAR, goals: '' }
 }
 
-const TOP_FIXED_COUNT = 13
+const TOP_FIXED_COUNT = 18
 
 function ScorerMiniTable({ rows }) {
   if (rows.length === 0) return <div className={styles.columnEmpty}>—</div>
@@ -44,6 +44,41 @@ function ScorerMiniTable({ rows }) {
               {row.player?.firstName} {row.player?.lastName}
             </td>
             <td className={styles.clubCell}>{row.club || '—'}</td>
+            <td className={styles.goalsCell}>{row.totalGoals}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+function NationalityMiniTable({ rows }) {
+  if (rows.length === 0) return <div className={styles.columnEmpty}>—</div>
+  return (
+    <table className={styles.miniTable}>
+      <thead>
+        <tr>
+          <th></th>
+          <th></th>
+          <th>Nationality</th>
+          <th>Goals</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(row => (
+          <tr key={row.country}>
+            <td className={styles.posCell}>{row.position}</td>
+            <td className={styles.moveCell}>
+              {row.positionMove > 0 ? (
+                <span className={styles.moveBadgeUp}><ArrowUp size={10} />{row.positionMove}</span>
+              ) : row.positionMove < 0 ? (
+                <span className={styles.moveBadgeDown}><ArrowDown size={10} />{Math.abs(row.positionMove)}</span>
+              ) : null}
+            </td>
+            <td className={styles.playerCell}>
+              <span className={styles.flag}>{countryToFlag(row.country)}</span>
+              {row.country}
+            </td>
             <td className={styles.goalsCell}>{row.totalGoals}</td>
           </tr>
         ))}
@@ -85,6 +120,10 @@ function ScorersAndClubsPanel({ year }) {
   const [clubsLoading, setClubsLoading] = useState(false)
   const [clubsError, setClubsError] = useState(null)
 
+  const [nationalities, setNationalities] = useState([])
+  const [nationalitiesLoading, setNationalitiesLoading] = useState(false)
+  const [nationalitiesError, setNationalitiesError] = useState(null)
+
   useEffect(() => {
     let cancelled = false
     setScorersLoading(true)
@@ -111,11 +150,24 @@ function ScorersAndClubsPanel({ year }) {
     return () => { cancelled = true }
   }, [year])
 
+  useEffect(() => {
+    let cancelled = false
+    setNationalitiesLoading(true)
+    setNationalitiesError(null)
+    const url = year === 'all' ? `${BASE}/ClScorers/bynationality` : `${BASE}/ClScorers/bynationality?year=${year}`
+    fetch(url)
+      .then(r => { if (!r.ok) throw new Error(`Error ${r.status}`); return r.json() })
+      .then(data => { if (!cancelled) setNationalities(Array.isArray(data) ? data : []) })
+      .catch(e => { if (!cancelled) setNationalitiesError(e.message) })
+      .finally(() => { if (!cancelled) setNationalitiesLoading(false) })
+    return () => { cancelled = true }
+  }, [year])
+
   const topScorers = scorers.slice(0, TOP_FIXED_COUNT)
   const restScorers = scorers.slice(TOP_FIXED_COUNT)
 
   return (
-    <div className={styles.threeCol}>
+    <div className={styles.fourCol}>
       <div className={styles.col}>
         <div className={styles.colLabel}>Top {TOP_FIXED_COUNT}</div>
         {scorersLoading ? (
@@ -149,6 +201,21 @@ function ScorersAndClubsPanel({ year }) {
         ) : (
           <div className={styles.scrollArea}>
             <ClubMiniTable rows={clubs} />
+          </div>
+        )}
+      </div>
+
+      <div className={`${styles.col} ${styles.scrollCol}`}>
+        <div className={styles.colLabel}>Nationalities</div>
+        {nationalitiesLoading ? (
+          <div className={styles.tableState}><Loader2 size={20} className={styles.spin} /><span>Loading...</span></div>
+        ) : nationalitiesError ? (
+          <div className={`${styles.tableState} ${styles.tableStateError}`}><AlertCircle size={18} /><span>{nationalitiesError}</span></div>
+        ) : nationalities.length === 0 ? (
+          <div className={styles.tableState}><span>No nationality data recorded yet</span></div>
+        ) : (
+          <div className={styles.scrollArea}>
+            <NationalityMiniTable rows={nationalities} />
           </div>
         )}
       </div>
@@ -378,9 +445,6 @@ export default function ClScorers() {
       </div>
 
       <div className={styles.panel}>
-        <div className={styles.panelHeader}>
-          <Star size={15} /> Champions League Scorers
-        </div>
         <div className={styles.panelBody}>
           <ScorersAndClubsPanel key={`cl-${refreshKey}`} year={year} />
         </div>

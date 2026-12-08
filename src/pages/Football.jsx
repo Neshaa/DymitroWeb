@@ -399,13 +399,6 @@ export default function Football() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.pageHeader}>
-        <div>
-          <h2>Football</h2>
-          <span className={styles.breadcrumb}>Home / Sport / Football</span>
-        </div>
-      </div>
-
       {/* Tabs */}
       <div className={styles.tabs}>
         {TABS.map(({ id, label, icon: Icon }) => (
