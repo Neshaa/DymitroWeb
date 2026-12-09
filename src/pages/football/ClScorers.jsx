@@ -14,6 +14,24 @@ function emptyRow() {
 }
 
 const TOP_FIXED_COUNT = 18
+const FULL_LIST_COLUMNS = 4
+
+// Splits rows into FULL_LIST_COLUMNS groups of TOP_FIXED_COUNT each; the last
+// group takes everything left over, so it is the only one that ever scrolls.
+function splitIntoColumns(rows) {
+  const groups = []
+  for (let i = 0; i < FULL_LIST_COLUMNS; i++) {
+    const start = i * TOP_FIXED_COUNT
+    groups.push(i === FULL_LIST_COLUMNS - 1 ? rows.slice(start) : rows.slice(start, start + TOP_FIXED_COUNT))
+  }
+  return groups
+}
+
+function columnLabel(i) {
+  return i === FULL_LIST_COLUMNS - 1
+    ? `${i * TOP_FIXED_COUNT + 1}+`
+    : `${i * TOP_FIXED_COUNT + 1}–${(i + 1) * TOP_FIXED_COUNT}`
+}
 
 function ScorerMiniTable({ rows }) {
   if (rows.length === 0) return <div className={styles.columnEmpty}>—</div>
@@ -24,7 +42,7 @@ function ScorerMiniTable({ rows }) {
           <th></th>
           <th></th>
           <th>Player</th>
-          <th>Club</th>
+          <th>Nationality</th>
           <th>Goals</th>
         </tr>
       </thead>
@@ -43,7 +61,7 @@ function ScorerMiniTable({ rows }) {
               <span className={styles.flag}>{countryToFlag(row.player?.country)}</span>
               {row.player?.firstName} {row.player?.lastName}
             </td>
-            <td className={styles.clubCell}>{row.club || '—'}</td>
+            <td className={styles.clubCell}>{row.player?.country || '—'}</td>
             <td className={styles.goalsCell}>{row.totalGoals}</td>
           </tr>
         ))}
@@ -227,6 +245,65 @@ function ScorersAndClubsPanel({ year }) {
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+const VIEW_MODE_CONFIG = {
+  players: { endpoint: 'ClScorers', emptyMessage: 'No scorers recorded yet', MiniTable: ScorerMiniTable },
+  clubs: { endpoint: 'ClScorers/byclub', emptyMessage: 'No club data recorded yet', MiniTable: ClubMiniTable },
+  nationalities: { endpoint: 'ClScorers/bynationality', emptyMessage: 'No nationality data recorded yet', MiniTable: NationalityMiniTable },
+}
+
+function FullListPanel({ year, viewMode }) {
+  const [rows, setRows] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(null)
+
+  const { endpoint, emptyMessage, MiniTable } = VIEW_MODE_CONFIG[viewMode]
+
+  useEffect(() => {
+    let cancelled = false
+    setLoading(true)
+    setError(null)
+    const url = year === 'all' ? `${BASE}/${endpoint}` : `${BASE}/${endpoint}?year=${year}`
+    fetch(url)
+      .then(r => { if (!r.ok) throw new Error(`Error ${r.status}`); return r.json() })
+      .then(data => { if (!cancelled) setRows(Array.isArray(data) ? data : []) })
+      .catch(e => { if (!cancelled) setError(e.message) })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [year, endpoint])
+
+  if (loading) {
+    return <div className={styles.tableState}><Loader2 size={20} className={styles.spin} /><span>Loading...</span></div>
+  }
+  if (error) {
+    return <div className={`${styles.tableState} ${styles.tableStateError}`}><AlertCircle size={18} /><span>{error}</span></div>
+  }
+  if (rows.length === 0) {
+    return <div className={styles.tableState}><span>{emptyMessage}</span></div>
+  }
+
+  const groups = splitIntoColumns(rows)
+
+  return (
+    <div className={styles.fourCol}>
+      {groups.map((group, i) => {
+        const isLast = i === groups.length - 1
+        return (
+          <div key={i} className={isLast ? `${styles.col} ${styles.scrollCol}` : styles.col}>
+            <div className={styles.colLabel}>{columnLabel(i)}</div>
+            {isLast ? (
+              <div className={styles.scrollArea}>
+                <MiniTable rows={group} />
+              </div>
+            ) : (
+              <MiniTable rows={group} />
+            )}
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -425,6 +502,7 @@ function BulkInsertModal({ onClose, onSaved }) {
 
 export default function ClScorers() {
   const [year, setYear] = useState('all')
+  const [viewMode, setViewMode] = useState('overview')
   const [showAddModal, setShowAddModal] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
   const [success, setSuccess] = useState(null)
@@ -447,6 +525,15 @@ export default function ClScorers() {
             {YEARS.map(y => <option key={y} value={y}>{y}</option>)}
           </select>
         </div>
+        <div className={styles.controlGroup}>
+          <label>View</label>
+          <select className={styles.yearSelect} value={viewMode} onChange={e => setViewMode(e.target.value)}>
+            <option value="overview">Overview</option>
+            <option value="players">Players</option>
+            <option value="clubs">Clubs</option>
+            <option value="nationalities">Nationalities</option>
+          </select>
+        </div>
         <button type="button" className={styles.addResultBtn} onClick={() => setShowAddModal(true)}>
           <PlusCircle size={15} /> Add Scorers
         </button>
@@ -454,7 +541,11 @@ export default function ClScorers() {
 
       <div className={styles.panel}>
         <div className={styles.panelBody}>
-          <ScorersAndClubsPanel key={`cl-${refreshKey}`} year={year} />
+          {viewMode === 'overview' ? (
+            <ScorersAndClubsPanel key={`cl-overview-${refreshKey}`} year={year} />
+          ) : (
+            <FullListPanel key={`cl-${viewMode}-${refreshKey}`} year={year} viewMode={viewMode} />
+          )}
         </div>
       </div>
 
