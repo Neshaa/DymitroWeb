@@ -107,6 +107,24 @@
   .fourCol { grid-template-columns: 1fr; }
 }
 
+/* Same four-column layout, but equal widths — used where every column holds
+   the same kind of table (the Players/Clubs/Nationalities full-list views),
+   unlike the overview where the scorer columns carry more content. */
+.fourColEqual {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1200px) {
+  .fourColEqual { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 600px) {
+  .fourColEqual { grid-template-columns: 1fr; }
+}
+
 .col {
   min-width: 0;
 }

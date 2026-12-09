@@ -288,7 +288,7 @@ function FullListPanel({ year, viewMode }) {
   const groups = splitIntoColumns(rows)
 
   return (
-    <div className={styles.fourCol}>
+    <div className={styles.fourColEqual}>
       {groups.map((group, i) => {
         const isLast = i === groups.length - 1
         return (
