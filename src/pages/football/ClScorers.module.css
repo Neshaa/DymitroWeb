@@ -304,6 +304,22 @@
   color: var(--text-primary);
 }
 
+.modalHeaderRight {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.goalsCounter {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  background: rgba(65, 140, 62, 0.1);
+  padding: 5px 12px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
 .closeBtn {
   background: none;
   border: none;
@@ -370,6 +386,11 @@
 .entryRow input:disabled {
   background: rgba(0,0,0,0.04);
   color: var(--text-muted);
+}
+
+.inputRequired {
+  border-color: var(--danger) !important;
+  background: rgba(229,62,62,0.05) !important;
 }
 
 .playerCellInput {

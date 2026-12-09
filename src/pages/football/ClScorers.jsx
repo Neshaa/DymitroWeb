@@ -390,12 +390,21 @@ function BulkInsertModal({ onClose, onSaved }) {
       : prev.map((r, i) => (i === index ? { ...r, year } : r)))
   }
 
+  // Nationality is required for a brand-new player (there is no other place to
+  // capture it yet); an existing player already has one on file, edited in
+  // Administration, so the disabled field here doesn't need to be filled again.
+  const isRowComplete = (r) => r.playerQuery.trim() && r.club.trim() && r.goals !== '' && (r.playerId || r.country.trim())
+
+  const totalGoalsEntered = rows.reduce((sum, r) => sum + (Number(r.goals) || 0), 0)
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError(null)
 
+    const touchedIncomplete = rows.some(r => r.playerQuery.trim() && !isRowComplete(r))
+
     const entries = rows
-      .filter(r => r.playerQuery.trim() && r.club.trim() && r.goals !== '')
+      .filter(isRowComplete)
       .map(r => {
         const parts = r.playerQuery.trim().split(/\s+/)
         const firstName = parts[0]
@@ -412,7 +421,12 @@ function BulkInsertModal({ onClose, onSaved }) {
       })
 
     if (entries.length === 0) {
-      setError('Enter at least one complete row (player, club and goals).')
+      setError('Enter at least one complete row (player, nationality, club and goals).')
+      return
+    }
+
+    if (touchedIncomplete) {
+      setError('Some rows are missing nationality, club or goals — fill them in or clear the player name to skip that row.')
       return
     }
 
@@ -442,16 +456,19 @@ function BulkInsertModal({ onClose, onSaved }) {
       <div className={styles.modal}>
         <div className={styles.modalHeader}>
           <h3>Add Champions League Scorers</h3>
-          <button className={styles.closeBtn} onClick={onClose}><X size={18} /></button>
+          <div className={styles.modalHeaderRight}>
+            <span className={styles.goalsCounter}>{totalGoalsEntered} goal{totalGoalsEntered === 1 ? '' : 's'} entered</span>
+            <button className={styles.closeBtn} onClick={onClose}><X size={18} /></button>
+          </div>
         </div>
         {error && <div className={styles.formError}><AlertCircle size={14} /> {error}</div>}
         <form onSubmit={handleSubmit} className={styles.modalForm} id="cl-bulk-form">
           <div className={styles.rowsHeader}>
             <span>Year</span>
             <span>Player</span>
-            <span>Nationality</span>
-            <span>Club</span>
-            <span>Goals</span>
+            <span>Nationality *</span>
+            <span>Club *</span>
+            <span>Goals *</span>
             <span></span>
           </div>
           {rows.map((row, i) => (
@@ -465,12 +482,14 @@ function BulkInsertModal({ onClose, onSaved }) {
                 onChange={e => updateRow(i, { ...row, country: e.target.value })}
                 placeholder="e.g. France"
                 disabled={!!row.playerId}
-                title={row.playerId ? 'Existing player — edit nationality in Administration' : 'New player — optional, editable later in Administration'}
+                title={row.playerId ? 'Existing player — edit nationality in Administration' : 'New player — required'}
+                className={row.playerQuery.trim() && !row.playerId && !row.country.trim() ? styles.inputRequired : undefined}
               />
               <input
                 value={row.club}
                 onChange={e => updateRow(i, { ...row, club: e.target.value })}
                 placeholder="e.g. Real Madrid"
+                className={row.playerQuery.trim() && !row.club.trim() ? styles.inputRequired : undefined}
               />
               <input
                 type="number"
@@ -478,6 +497,7 @@ function BulkInsertModal({ onClose, onSaved }) {
                 value={row.goals}
                 onChange={e => updateRow(i, { ...row, goals: e.target.value })}
                 placeholder="0"
+                className={row.playerQuery.trim() && row.goals === '' ? styles.inputRequired : undefined}
               />
               <button type="button" className={styles.removeRowBtn} onClick={() => removeRow(i)} title="Remove row">
                 <Trash2 size={14} />
